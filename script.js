@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     elements.filterDiversificado.addEventListener('change', (e) => {
         const val = e.target.value;
-        if (val === 'faixa_idade_valor' || val === 'faixa_rent') {
+        if (val === 'faixa_idade_valor' || val === 'faixa_valor' || val === 'faixa_rent') {
             abrirModalFaixa(val);
         } else if (val === 'valor_idade') {
             elements.modalFilterConfig.classList.remove('hidden');
@@ -241,9 +241,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        elements.modalFilterConfig.classList.add('hidden');
+        if (window.combinar && window.combinar.ativo()) {
+            window.combinar.addDiv('valor_idade', { minIdade, maxValor });
+            return;
+        }
         state.activeDiversificadoFilter = 'valor_idade';
         state.diversificadoParams = { minIdade, maxValor };
-        elements.modalFilterConfig.classList.add('hidden');
         state.currentPage = 1;
         applyFilters();
     });
@@ -729,10 +733,12 @@ function resetRangeParams() {
 function abrirModalFaixa(modo) {
     const p = state.rangeParams;
     const set = (id, v) => { document.getElementById(id).value = (v === null || v === undefined) ? '' : v; };
-    const porIdadeValor = modo === 'faixa_idade_valor';
+    const porIdadeValor = modo === 'faixa_idade_valor' || modo === 'faixa_valor';
     document.getElementById('rangeGroupIdadeValor').classList.toggle('hidden', !porIdadeValor);
     document.getElementById('rangeGroupRent').classList.toggle('hidden', porIdadeValor);
-    document.getElementById('rangeModalTitle').textContent = porIdadeValor ? '🔍 Filtro: Idade e Valor (Entre)' : '🔍 Filtro: Rentabilidade (Entre)';
+    document.getElementById('rangeIdadeGroup').classList.toggle('hidden', modo === 'faixa_valor');
+    document.getElementById('rangeModalTitle').textContent = modo === 'faixa_valor' ? '🔍 Filtro: Valor em Estoque (Entre)'
+        : (porIdadeValor ? '🔍 Filtro: Idade e Valor (Entre)' : '🔍 Filtro: Rentabilidade (Entre)');
     const ativo = state.activeDiversificadoFilter === modo;
     if (porIdadeValor) {
         set('rangeIdadeMin', ativo ? p.idadeMin : null); set('rangeIdadeMax', ativo ? p.idadeMax : null);
@@ -742,7 +748,7 @@ function abrirModalFaixa(modo) {
     }
     document.getElementById('modalFilterRange').dataset.modo = modo;
     document.getElementById('modalFilterRange').classList.remove('hidden');
-    document.getElementById(porIdadeValor ? 'rangeIdadeMin' : 'rangeRentMin').focus();
+    document.getElementById(modo === 'faixa_valor' ? 'rangeValorMin' : (porIdadeValor ? 'rangeIdadeMin' : 'rangeRentMin')).focus();
 }
 
 function cancelarModalFaixa() {
@@ -760,8 +766,8 @@ function aplicarModalFaixa() {
     };
     resetRangeParams();
     const p = state.rangeParams;
-    if (modo === 'faixa_idade_valor') {
-        p.idadeMin = num('rangeIdadeMin'); p.idadeMax = num('rangeIdadeMax');
+    if (modo === 'faixa_idade_valor' || modo === 'faixa_valor') {
+        if (modo === 'faixa_idade_valor') { p.idadeMin = num('rangeIdadeMin'); p.idadeMax = num('rangeIdadeMax'); }
         p.valorMin = num('rangeValorMin'); p.valorMax = num('rangeValorMax');
         if ([p.idadeMin, p.idadeMax, p.valorMin, p.valorMax].every(v => v === null)) {
             alert('Informe pelo menos um limite de Idade ou de Valor.');
@@ -783,8 +789,12 @@ function aplicarModalFaixa() {
             return;
         }
     }
-    state.activeDiversificadoFilter = modo;
     document.getElementById('modalFilterRange').classList.add('hidden');
+    if (window.combinar && window.combinar.ativo()) {
+        window.combinar.addDiv(modo, p);
+        return;
+    }
+    state.activeDiversificadoFilter = modo;
     state.currentPage = 1;
     applyFilters();
 }
@@ -974,6 +984,7 @@ function handleClearFilters() {
 
     elements.toggleOnlyInStock.checked = false;
     elements.toggleOnlyPendingOrders.checked = false;
+    if (window.combinar) window.combinar.limpar();
 
     state.sort.key = null;
     state.sort.direction = 'asc';
@@ -1658,6 +1669,8 @@ function enableControls() {
     elements.toggleOnlyPendingOrders.disabled = false;
     elements.lblToggleStock.classList.remove('disabled');
     elements.lblTogglePending.classList.remove('disabled');
+    const tgCmb = document.getElementById('toggleCombinar');
+    if (tgCmb) { tgCmb.disabled = false; document.getElementById('lblToggleCombinar').classList.remove('disabled'); }
     elements.btnClearFilters.disabled = false;
     elements.btnToggleCols.disabled = false;
     elements.btnPdfMenu.disabled = false;
@@ -1717,7 +1730,7 @@ function applyFilters() {
                 matchDiversificado = (item.venda30Dias > 0) && (item.autonomiaDias < maxDias) && (item.pedidosPendentes === 0);
             } else if (state.activeDiversificadoFilter === 'baixo_giro') {
                 matchDiversificado = (item.idade > 90);
-            } else if (state.activeDiversificadoFilter === 'faixa_idade_valor') {
+            } else if (state.activeDiversificadoFilter === 'faixa_idade_valor' || state.activeDiversificadoFilter === 'faixa_valor') {
                 const r = state.rangeParams;
                 matchDiversificado = (r.idadeMin === null || item.idade >= r.idadeMin) &&
                     (r.idadeMax === null || item.idade <= r.idadeMax) &&
@@ -1745,7 +1758,9 @@ function applyFilters() {
         const matchStockToggle = !onlyInStock || (item.estoqEmb1 > 0 || item.estoqEmb9 > 0);
         const matchPendingToggle = !onlyPendingOrders || (item.pedidosPendentes > 0);
 
-        return matchSearch && matchEmbalagem && matchComprador && matchFornec && matchSta && matchDiversificado && matchGrupoClasse && matchStockToggle && matchPendingToggle;
+        const matchCombinar = !window.combinar || window.combinar.match(item, isSalesTab);
+
+        return matchSearch && matchEmbalagem && matchComprador && matchFornec && matchSta && matchDiversificado && matchGrupoClasse && matchStockToggle && matchPendingToggle && matchCombinar;
     });
 
     applySort();

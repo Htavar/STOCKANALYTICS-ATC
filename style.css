@@ -1036,6 +1036,10 @@ body.hide-values .mini-ranking-table td:nth-child(5) {
     box-shadow: 0 0 0 1px var(--accent-blue), 0 4px 14px rgba(56, 189, 248, 0.18);
 }
 
+.combinar-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; flex-basis: 100%; order: 99; padding-top: 0.15rem; }
+.combinar-chip { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.66rem; padding: 0.12rem 0.2rem 0.12rem 0.5rem; border-radius: 999px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.45); color: var(--text-main); }
+.combinar-chip button { background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font-size: 0.62rem; padding: 0 0.3rem; }
+.combinar-chip button:hover { color: #ef4444; }
 .range-row { display: flex; align-items: center; gap: 0.5rem; }
 .range-row input { flex: 1; min-width: 0; }
 .range-row span { color: var(--text-muted); font-size: 0.75rem; }

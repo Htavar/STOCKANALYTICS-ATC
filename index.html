@@ -109,6 +109,7 @@
                 <select id="filterDiversificado" disabled>
                     <option value="">Filtro Diversificado (Nenhum)</option>
                     <option value="valor_idade">Valor por Idade</option>
+                    <option value="faixa_valor">Valor em Estoque (Entre)</option>
                     <option value="faixa_idade_valor">Idade e Valor (Entre)</option>
                     <option value="faixa_rent">Rentabilidade (Entre)</option>
                     <option value="isv">ISV (Idade x Sem Vendas)</option>
@@ -155,7 +156,17 @@
                     </span>
                     C/ Ped. Pendentes
                 </label>
+
+                <label class="toggle-item disabled" id="lblToggleCombinar" title="Ligada: cada filtro escolhido é somado aos anteriores (não substitui). Caixas diferentes valem juntas (E); na mesma caixa vale um OU outro.">
+                    <span class="switch">
+                        <input type="checkbox" id="toggleCombinar" disabled>
+                        <span class="slider"></span>
+                    </span>
+                    🔗 Combinar Filtros
+                </label>
             </div>
+
+            <div id="combinarChips" class="combinar-chips hidden"></div>
 
             <button id="btnClearFilters" class="btn-clear" disabled title="Resetar todos os filtros">
                 🧹 Limpar
@@ -1525,7 +1536,7 @@
             </div>
             <div class="modal-body">
                 <div id="rangeGroupIdadeValor">
-                    <div class="form-group">
+                    <div class="form-group" id="rangeIdadeGroup">
                         <label>Idade entre (dias)</label>
                         <div class="range-row">
                             <input type="number" id="rangeIdadeMin" min="0" placeholder="de">
@@ -1765,6 +1776,7 @@
     <!-- Scripts -->
     <script src="logo_data.js"></script>
     <script src="script.js"></script>
+    <script src="combinar.js"></script>
     <script src="clientes.js"></script>
     <script src="pedidos.js"></script>
     <script src="perdas.js"></script>
