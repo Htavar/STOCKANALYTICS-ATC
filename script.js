@@ -19,6 +19,7 @@ const state = {
     sort: { key: null, direction: 'asc' },
     activeDiversificadoFilter: null,
     diversificadoParams: { minIdade: null, maxValor: null },
+    rangeParams: { idadeMin: null, idadeMax: null, valorMin: null, valorMax: null, rentMin: null, rentMax: null },
     isvParams: { minIdade: 7, minDiasSemVenda: 7 },
     baixaAutonomiaParams: { maxDias: 15 },
     rankingSorts: {
@@ -195,7 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
     
     elements.filterDiversificado.addEventListener('change', (e) => {
         const val = e.target.value;
-        if (val === 'valor_idade') {
+        if (val === 'faixa_idade_valor' || val === 'faixa_rent') {
+            abrirModalFaixa(val);
+        } else if (val === 'valor_idade') {
             elements.modalFilterConfig.classList.remove('hidden');
         } else if (val === 'isv') {
             state.activeDiversificadoFilter = 'isv';
@@ -212,9 +215,18 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             state.activeDiversificadoFilter = null;
             state.diversificadoParams = { minIdade: null, maxValor: null };
+            resetRangeParams();
             state.currentPage = 1;
             applyFilters();
         }
+    });
+
+    document.getElementById('btnCloseFilterRange').addEventListener('click', cancelarModalFaixa);
+    document.getElementById('btnCancelFilterRange').addEventListener('click', cancelarModalFaixa);
+    document.getElementById('btnApplyFilterRange').addEventListener('click', aplicarModalFaixa);
+    document.getElementById('modalFilterRange').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); aplicarModalFaixa(); }
+        if (e.key === 'Escape') cancelarModalFaixa();
     });
 
     elements.btnCloseFilterConfig.addEventListener('click', cancelDiversificadoModal);
@@ -709,6 +721,74 @@ function switchTab(tabId) {
     }
 }
 
+// ---------- Filtros "Entre" (Idade / Valor / Rentabilidade) ----------
+function resetRangeParams() {
+    state.rangeParams = { idadeMin: null, idadeMax: null, valorMin: null, valorMax: null, rentMin: null, rentMax: null };
+}
+
+function abrirModalFaixa(modo) {
+    const p = state.rangeParams;
+    const set = (id, v) => { document.getElementById(id).value = (v === null || v === undefined) ? '' : v; };
+    const porIdadeValor = modo === 'faixa_idade_valor';
+    document.getElementById('rangeGroupIdadeValor').classList.toggle('hidden', !porIdadeValor);
+    document.getElementById('rangeGroupRent').classList.toggle('hidden', porIdadeValor);
+    document.getElementById('rangeModalTitle').textContent = porIdadeValor ? '🔍 Filtro: Idade e Valor (Entre)' : '🔍 Filtro: Rentabilidade (Entre)';
+    const ativo = state.activeDiversificadoFilter === modo;
+    if (porIdadeValor) {
+        set('rangeIdadeMin', ativo ? p.idadeMin : null); set('rangeIdadeMax', ativo ? p.idadeMax : null);
+        set('rangeValorMin', ativo ? p.valorMin : null); set('rangeValorMax', ativo ? p.valorMax : null);
+    } else {
+        set('rangeRentMin', ativo ? p.rentMin : null); set('rangeRentMax', ativo ? p.rentMax : null);
+    }
+    document.getElementById('modalFilterRange').dataset.modo = modo;
+    document.getElementById('modalFilterRange').classList.remove('hidden');
+    document.getElementById(porIdadeValor ? 'rangeIdadeMin' : 'rangeRentMin').focus();
+}
+
+function cancelarModalFaixa() {
+    document.getElementById('modalFilterRange').classList.add('hidden');
+    elements.filterDiversificado.value = state.activeDiversificadoFilter || '';
+}
+
+function aplicarModalFaixa() {
+    const modo = document.getElementById('modalFilterRange').dataset.modo;
+    const num = (id) => {
+        const raw = String(document.getElementById(id).value).trim().replace(',', '.');
+        if (raw === '') return null;
+        const v = parseFloat(raw);
+        return isNaN(v) ? null : v;
+    };
+    resetRangeParams();
+    const p = state.rangeParams;
+    if (modo === 'faixa_idade_valor') {
+        p.idadeMin = num('rangeIdadeMin'); p.idadeMax = num('rangeIdadeMax');
+        p.valorMin = num('rangeValorMin'); p.valorMax = num('rangeValorMax');
+        if ([p.idadeMin, p.idadeMax, p.valorMin, p.valorMax].every(v => v === null)) {
+            alert('Informe pelo menos um limite de Idade ou de Valor.');
+            return;
+        }
+        if ((p.idadeMin !== null && p.idadeMax !== null && p.idadeMin > p.idadeMax) ||
+            (p.valorMin !== null && p.valorMax !== null && p.valorMin > p.valorMax)) {
+            alert('O valor inicial não pode ser maior que o final.');
+            return;
+        }
+    } else {
+        p.rentMin = num('rangeRentMin'); p.rentMax = num('rangeRentMax');
+        if (p.rentMin === null && p.rentMax === null) {
+            alert('Informe pelo menos um limite de Rentabilidade.');
+            return;
+        }
+        if (p.rentMin !== null && p.rentMax !== null && p.rentMin > p.rentMax) {
+            alert('O valor inicial não pode ser maior que o final.');
+            return;
+        }
+    }
+    state.activeDiversificadoFilter = modo;
+    document.getElementById('modalFilterRange').classList.add('hidden');
+    state.currentPage = 1;
+    applyFilters();
+}
+
 function cancelDiversificadoModal() {
     elements.modalFilterConfig.classList.add('hidden');
     if (!state.activeDiversificadoFilter || state.activeDiversificadoFilter !== 'valor_idade') {
@@ -880,6 +960,7 @@ function handleClearFilters() {
     state.activeDiversificadoFilter = null;
     state.activeAbcBuyers = null;
     state.diversificadoParams = { minIdade: null, maxValor: null };
+    resetRangeParams();
 
     elements.filterGrupo.value = '';
     updateClasseOptionsDashboard();
@@ -1636,6 +1717,16 @@ function applyFilters() {
                 matchDiversificado = (item.venda30Dias > 0) && (item.autonomiaDias < maxDias) && (item.pedidosPendentes === 0);
             } else if (state.activeDiversificadoFilter === 'baixo_giro') {
                 matchDiversificado = (item.idade > 90);
+            } else if (state.activeDiversificadoFilter === 'faixa_idade_valor') {
+                const r = state.rangeParams;
+                matchDiversificado = (r.idadeMin === null || item.idade >= r.idadeMin) &&
+                    (r.idadeMax === null || item.idade <= r.idadeMax) &&
+                    (r.valorMin === null || item.valorEstoqueTotal >= r.valorMin) &&
+                    (r.valorMax === null || item.valorEstoqueTotal <= r.valorMax);
+            } else if (state.activeDiversificadoFilter === 'faixa_rent') {
+                const r = state.rangeParams;
+                matchDiversificado = (r.rentMin === null || item.rentabilidade >= r.rentMin) &&
+                    (r.rentMax === null || item.rentabilidade <= r.rentMax);
             }
         }
 

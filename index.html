@@ -109,6 +109,8 @@
                 <select id="filterDiversificado" disabled>
                     <option value="">Filtro Diversificado (Nenhum)</option>
                     <option value="valor_idade">Valor por Idade</option>
+                    <option value="faixa_idade_valor">Idade e Valor (Entre)</option>
+                    <option value="faixa_rent">Rentabilidade (Entre)</option>
                     <option value="isv">ISV (Idade x Sem Vendas)</option>
                     <option value="baixa_autonomia">Baixa Autonomia sem Pedido</option>
                 </select>
@@ -1509,6 +1511,51 @@
                 <div class="modal-actions">
                     <button id="btnCancelFilterConfig" class="btn-secondary">Cancelar</button>
                     <button id="btnApplyFilterConfig" class="btn-primary">Aplicar Filtro</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FILTROS "ENTRE" (Idade / Valor / Rentabilidade) -->
+    <div id="modalFilterRange" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="rangeModalTitle">🔍 Filtro</h3>
+                <button id="btnCloseFilterRange" class="btn-close-modal">✖</button>
+            </div>
+            <div class="modal-body">
+                <div id="rangeGroupIdadeValor">
+                    <div class="form-group">
+                        <label>Idade entre (dias)</label>
+                        <div class="range-row">
+                            <input type="number" id="rangeIdadeMin" min="0" placeholder="de">
+                            <span>e</span>
+                            <input type="number" id="rangeIdadeMax" min="0" placeholder="até">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Valor em estoque entre (R$)</label>
+                        <div class="range-row">
+                            <input type="number" id="rangeValorMin" min="0" step="0.01" placeholder="de">
+                            <span>e</span>
+                            <input type="number" id="rangeValorMax" min="0" step="0.01" placeholder="até">
+                        </div>
+                    </div>
+                </div>
+                <div id="rangeGroupRent" class="hidden">
+                    <div class="form-group">
+                        <label>Rentabilidade entre (%)</label>
+                        <div class="range-row">
+                            <input type="number" id="rangeRentMin" step="0.01" placeholder="de">
+                            <span>e</span>
+                            <input type="number" id="rangeRentMax" step="0.01" placeholder="até">
+                        </div>
+                    </div>
+                </div>
+                <p class="sub-text">Deixe um campo vazio para não limitar aquele lado. Os limites são inclusivos.</p>
+                <div class="modal-actions">
+                    <button id="btnCancelFilterRange" class="btn-secondary">Cancelar</button>
+                    <button id="btnApplyFilterRange" class="btn-primary">Aplicar Filtro</button>
                 </div>
             </div>
         </div>
