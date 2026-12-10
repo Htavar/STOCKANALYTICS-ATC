@@ -27,6 +27,9 @@
         filterComprador: '',
         onlyStock: false,      // chave "Somente com Estoque"
         search: '',            // busca por código ou descrição
+        presetTipo: '',        // filtro pronto ativo ('' | 'caixas')
+        presetMin: null,
+        presetMax: null,
         onlyDup: false,        // chave "Somente Duplicados" (mesmo produto em mais de uma linha)
         onlyBloq: false,       // chave "Produtos Bloqueados" (Preço Fixo = S)
         filterAcao: '',        // filtro por nome da ação
@@ -687,6 +690,12 @@
             if (tipo === 'sem_estoque' && !r.semEstoque) return false;
             if (ofertasState.onlyBloq && !r.bloqueado) return false;
             if (ofertasState.onlyDup && !r.duplicado) return false;
+            if (ofertasState.presetTipo === 'caixas' && (ofertasState.presetMin !== null || ofertasState.presetMax !== null)) {
+                if (!r.item) return false;
+                const cx = Number(r.item.estoqEmb1) || 0;
+                if (ofertasState.presetMin !== null && cx < ofertasState.presetMin) return false;
+                if (ofertasState.presetMax !== null && cx > ofertasState.presetMax) return false;
+            }
             if (tipo === 'divergente' && !r.divergente) return false;
             if (tipo === 'atual_maior' && r.cmp !== 'maior') return false;
             if (tipo === 'atual_menor' && r.cmp !== 'menor') return false;
@@ -1171,6 +1180,9 @@
             if (ofertasState.onlyStock) filtroTxt += '  |  Somente com Estoque';
             if (ofertasState.onlyBloq) filtroTxt += '  |  Produtos Bloqueados (Preço Fixo = S)';
             if (ofertasState.onlyDup) filtroTxt += '  |  Somente Duplicados';
+            if (ofertasState.presetTipo === 'caixas' && (ofertasState.presetMin !== null || ofertasState.presetMax !== null)) {
+                filtroTxt += `  |  Caixas em estoque: ${ofertasState.presetMin !== null ? ofertasState.presetMin : '0'} a ${ofertasState.presetMax !== null ? ofertasState.presetMax : '∞'}`;
+            }
             if (ofertasState.search.trim()) filtroTxt += `  |  Busca: ${ofertasState.search.trim()}`;
         }
 
@@ -1429,7 +1441,18 @@
     }
 
     // ------------------------------------------------------------------ eventos
+    function resetPreset() {
+        ofertasState.presetTipo = '';
+        ofertasState.presetMin = null;
+        ofertasState.presetMax = null;
+        if ($('filterOfertasPreset')) $('filterOfertasPreset').value = '';
+        if ($('ofertasPresetMin')) $('ofertasPresetMin').value = '';
+        if ($('ofertasPresetMax')) $('ofertasPresetMax').value = '';
+        if ($('ofertasPresetRange')) $('ofertasPresetRange').classList.add('hidden');
+    }
+
     function clearFilters() {
+        resetPreset();
         ofertasState.filterTipo = '';
         ofertasState.filterComprador = '';
         ofertasState.onlyStock = false;
@@ -1448,6 +1471,7 @@
 
     function clearData() {
         if (!ofertasState.offers.length) return;
+        resetPreset();
         if (!confirm('Limpar todos os dados da oferta importada?')) return;
         ofertasState.offers = [];
         ofertasState.rows = [];
@@ -1510,6 +1534,30 @@
         $('btnOfertasClearFilters').addEventListener('click', clearFilters);
         $('btnOfertasClearData').addEventListener('click', clearData);
         $('btnOfertasDelSel').addEventListener('click', deleteSelected);
+        // Filtros prontos (caixas em estoque entre X e Y)
+        const lerPreset = () => {
+            const n = (id) => { const v = String($(id).value).trim().replace(',', '.'); return v === '' || isNaN(parseFloat(v)) ? null : parseFloat(v); };
+            ofertasState.presetMin = n('ofertasPresetMin');
+            ofertasState.presetMax = n('ofertasPresetMax');
+            renderOfertasUI(true);
+        };
+        $('filterOfertasPreset').addEventListener('change', (e) => {
+            ofertasState.presetTipo = e.target.value;
+            $('ofertasPresetRange').classList.toggle('hidden', !e.target.value);
+            if (!e.target.value) {
+                ofertasState.presetMin = null;
+                ofertasState.presetMax = null;
+                $('ofertasPresetMin').value = '';
+                $('ofertasPresetMax').value = '';
+                renderOfertasUI(true);
+            } else {
+                $('ofertasPresetMin').focus();
+                lerPreset();
+            }
+        });
+        $('ofertasPresetMin').addEventListener('input', lerPreset);
+        $('ofertasPresetMax').addEventListener('input', lerPreset);
+
         $('toggleOfertasOnlyDup').addEventListener('change', (e) => {
             ofertasState.onlyDup = e.target.checked;
             renderOfertasUI(true);

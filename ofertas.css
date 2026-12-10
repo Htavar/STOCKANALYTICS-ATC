@@ -81,6 +81,17 @@
 #ofertasPreviewTable td.ofertas-col-obs { background-color: rgba(245, 158, 11, 0.16); }
 
 #tableOfertas td.col-obs { min-width: 170px; }
+.ofertas-preset-box { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ofertas-preset-range { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.68rem; color: var(--text-muted); }
+.ofertas-preset-range input {
+    width: 62px;
+    background: var(--bg-primary);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    padding: 0.2rem 0.3rem;
+    font-size: 0.7rem;
+}
 .ofertas-cliente-box { display: flex; align-items: center; gap: 0.35rem; font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
 .ofertas-cliente-box input {
     width: 210px;

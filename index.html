@@ -1396,6 +1396,18 @@
 							<option value="atual_menor">Preço atual menor que a oferta</option>
 							<option value="nao_encontrado">Códigos não encontrados</option>
 						</select>
+						<div class="ofertas-preset-box" title="Filtros pré-configurados">
+							<select id="filterOfertasPreset">
+								<option value="">⚡ Filtros prontos (Nenhum)</option>
+								<option value="caixas">📦 Caixas em estoque (Entre)</option>
+							</select>
+							<span id="ofertasPresetRange" class="ofertas-preset-range hidden">
+								<input type="number" id="ofertasPresetMin" min="0" step="1" placeholder="de">
+								<span>e</span>
+								<input type="number" id="ofertasPresetMax" min="0" step="1" placeholder="até">
+								<span class="sub-text">cx</span>
+							</span>
+						</div>
 						<select id="filterOfertasComprador"><option value="">Comprador (Todos)</option></select>
 						<select id="filterOfertasAcao"><option value="">Ação (Todas)</option></select>
 					</div>
