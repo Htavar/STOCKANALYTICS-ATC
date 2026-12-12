@@ -80,7 +80,8 @@
 
         $('negDescricao').textContent = item.descricao;
         $('negCodigo').textContent = `Cód: ${item.codigoCompleto} · ${item.embalagem || '-'}`;
-        $('negEstoque').textContent = `${item.estoqEmb1.toLocaleString('pt-BR')} CX | ${item.estoqEmb9.toLocaleString('pt-BR')} UN`;
+        const uEst = typeof unidadesEstoque === 'function' ? unidadesEstoque(item) : { u1: 'CX', u9: 'UN' };
+        $('negEstoque').textContent = `${item.estoqEmb1.toLocaleString('pt-BR')} ${uEst.u1} | ${item.estoqEmb9.toLocaleString('pt-BR')} ${uEst.u9}`;
         $('negLblPreco').textContent = base.tipo === 'CX' ? 'Preço atual (Cx./KG)' : 'Preço atual (Und.)';
         $('negPrecoAtual').textContent = fmt(base.preco);
         $('negCusto').textContent = base.custo > 0 ? fmt(base.custo) : 'Sem custo';

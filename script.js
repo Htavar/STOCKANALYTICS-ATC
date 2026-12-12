@@ -1837,6 +1837,12 @@ function renderUI() {
     }
 }
 
+// Produtos cuja embalagem começa com "KG" têm o estoque em KG (e fração em GR); os demais seguem CX / UN
+function unidadesEstoque(item) {
+    const ehKg = String((item && item.embalagem) || '').trim().toUpperCase().startsWith('KG');
+    return ehKg ? { u1: 'KG', u9: 'GR' } : { u1: 'CX', u9: 'UN' };
+}
+
 function renderDashboardTable(pageItems) {
     if (pageItems.length === 0) {
         elements.tableBody.innerHTML = `<tr><td colspan="29" class="empty-state">Nenhum produto encontrado para os filtros selecionados.</td></tr>`;
@@ -1887,8 +1893,8 @@ function renderDashboardTable(pageItems) {
             </td>
             <td class="col-embalagem">${item.embalagem}</td>
             <td class="col-estoque">
-                <strong>${item.estoqEmb1.toLocaleString('pt-BR')} CX</strong>
-                <span class="sub-text">${item.estoqEmb9.toLocaleString('pt-BR')} UN</span>
+                <strong>${item.estoqEmb1.toLocaleString('pt-BR')} ${unidadesEstoque(item).u1}</strong>
+                <span class="sub-text">${item.estoqEmb9.toLocaleString('pt-BR')} ${unidadesEstoque(item).u9}</span>
             </td>
             <td class="col-valorEstoque">
                 <strong>${item.valorEstoqueTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
@@ -3029,8 +3035,9 @@ function exportToPDF(type, topN) {
 
     const bodyData = sourceData.map(item => {
         const prodCodeStr = `${item.descricao}\n(Cód: ${item.codigoCompleto})`;
-        let estoqStr = `${item.estoqEmb1.toLocaleString('pt-BR')}CX`;
-        if (item.estoqEmb9 > 0) estoqStr += ` + ${item.estoqEmb9.toLocaleString('pt-BR')}UN`;
+        const uEst = unidadesEstoque(item);
+        let estoqStr = `${item.estoqEmb1.toLocaleString('pt-BR')}${uEst.u1}`;
+        if (item.estoqEmb9 > 0) estoqStr += ` + ${item.estoqEmb9.toLocaleString('pt-BR')}${uEst.u9}`;
 
         const valEstoqueFormatted = item.valorEstoqueTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -3191,8 +3198,9 @@ function exportTargetValuePdf(targetValue) {
     const bodyData = targetItems.map((item, index) => {
         currentAccumulated += item.valorEstoqueTotal;
         const prodCodeStr = `${item.descricao}\n(Cód: ${item.codigoCompleto})`;
-        let estoqStr = `${item.estoqEmb1.toLocaleString('pt-BR')}CX`;
-        if (item.estoqEmb9 > 0) estoqStr += ` + ${item.estoqEmb9.toLocaleString('pt-BR')}UN`;
+        const uEst = unidadesEstoque(item);
+        let estoqStr = `${item.estoqEmb1.toLocaleString('pt-BR')}${uEst.u1}`;
+        if (item.estoqEmb9 > 0) estoqStr += ` + ${item.estoqEmb9.toLocaleString('pt-BR')}${uEst.u9}`;
 
         return [
             (index + 1).toString(),
