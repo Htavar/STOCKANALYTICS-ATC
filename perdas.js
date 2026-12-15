@@ -571,7 +571,7 @@ function renderPerdasUI() {
     <tr>
         <td>
             <strong>${item.descricao}</strong>
-            <span class="sub-text">Cód: ${item.codigoCompleto}</span>
+            <span class="sub-text sub-cod">Cód: ${item.codigoCompleto}</span>
         </td>
         <td class="col-perda-embalagem">${item.embalagem}</td>
         <td class="col-perda-evento">${item.evento}</td>

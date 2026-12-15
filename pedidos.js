@@ -587,7 +587,7 @@ function renderPedidosCatalogTable() {
 
         return `
         <tr style="cursor: pointer;" onclick="openLancarModal(${item.id})" title="Clique para abrir a janela de lançamento do produto">
-            <td><strong style="color: var(--accent-blue);">${item.formattedCode}</strong></td>
+            <td><strong class="cod-grande" style="color: var(--accent-blue);">${item.formattedCode}</strong></td>
             <td><strong>${item.descricao}</strong></td>
             <td>${item.embalagem}</td>
             <td>${txtEstoque}</td>
@@ -836,7 +836,7 @@ function renderPedidosCartTable() {
 
         return `
         <tr>
-            <td><strong style="color: var(--accent-blue);">${item.formattedCode}</strong></td>
+            <td><strong class="cod-grande" style="color: var(--accent-blue);">${item.formattedCode}</strong></td>
             <td><strong>${item.descricao}</strong></td>
             <td style="text-align: center;"><strong>${item.qtdCx} ${unidadeTxt}</strong></td>
             <td style="text-align: right;">

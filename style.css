@@ -1045,3 +1045,7 @@ body.hide-values .mini-ranking-table td:nth-child(5) {
 .range-row span { color: var(--text-muted); font-size: 0.75rem; }
 .cod-click { cursor: pointer; color: var(--accent-blue, #38bdf8); }
 .cod-click:hover { text-decoration: underline; }
+
+/* Códigos de produto um pouco maiores em todas as abas */
+.sub-text.sub-cod { font-size: 0.7rem; }
+.cod-grande { font-size: 0.78rem; }

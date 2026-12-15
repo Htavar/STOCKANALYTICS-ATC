@@ -777,7 +777,7 @@
         if (!item) {
             return `<tr class="ofertas-row-notfound ${r.duplicado ? 'ofertas-row-dup' : ''} ${isSel ? 'row-selected' : ''}">
                 ${chkTd}
-                <td><strong>Código não encontrado na base</strong><span class="sub-text">Cód: <span class="ofertas-cod-click" data-code="${esc(r.oferta.codigoDigitado)}" title="Clique para copiar o código">${esc(r.oferta.codigoDigitado)}</span></span></td>
+                <td><strong>Código não encontrado na base</strong><span class="sub-text sub-cod">Cód: <span class="ofertas-cod-click" data-code="${esc(r.oferta.codigoDigitado)}" title="Clique para copiar o código">${esc(r.oferta.codigoDigitado)}</span></span></td>
                 <td class="col-embalagem">-</td>
                 <td class="col-estoque">-</td>
                 <td class="col-valorEstoque">-</td>
@@ -818,7 +818,7 @@
             ${chkTd}
             <td>
                 <strong class="ofertas-nome-click" data-key="${esc(r.oferta.key)}" title="Clique para lançar este produto no pedido do cliente escolhido">${esc(item.descricao)}</strong>
-                <span class="sub-text">Cód: <span class="ofertas-cod-click" data-code="${esc(item.codigoCompleto)}" title="Clique para copiar o código">${esc(item.codigoCompleto)}</span></span>
+                <span class="sub-text sub-cod">Cód: <span class="ofertas-cod-click" data-code="${esc(item.codigoCompleto)}" title="Clique para copiar o código">${esc(item.codigoCompleto)}</span></span>
             </td>
             <td class="col-embalagem">${esc(item.embalagem)}</td>
             <td class="col-estoque">

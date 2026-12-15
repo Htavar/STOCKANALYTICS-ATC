@@ -1889,7 +1889,7 @@ function renderDashboardTable(pageItems) {
             </td>
             <td>
                 <strong>${item.descricao}</strong>
-                <span class="sub-text">Cód: <span class="cod-click" data-code="${item.codigoCompleto}" title="Clique para copiar o código">${item.codigoCompleto}</span></span>
+                <span class="sub-text sub-cod">Cód: <span class="cod-click" data-code="${item.codigoCompleto}" title="Clique para copiar o código">${item.codigoCompleto}</span></span>
             </td>
             <td class="col-embalagem">${item.embalagem}</td>
             <td class="col-estoque">
@@ -2011,7 +2011,7 @@ function renderSalesTable(pageItems) {
         <tr>
             <td>
                 <strong>${item.descricao}</strong>
-                <span class="sub-text">Cód: <span class="cod-click" data-code="${item.codigoCompleto}" title="Clique para copiar o código">${item.codigoCompleto}</span></span>
+                <span class="sub-text sub-cod">Cód: <span class="cod-click" data-code="${item.codigoCompleto}" title="Clique para copiar o código">${item.codigoCompleto}</span></span>
             </td>
             <td>${item.embalagem}</td>
             <td>
