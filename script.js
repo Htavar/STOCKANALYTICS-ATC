@@ -7,6 +7,8 @@ const CONFIG_TARGET_FILES = {
     vendaAtual: ['venda_atual', 'atual', 'vendas', 'venda'],
     vendaAnterior: ['venda_anterior', 'anterior', 'ano_passado', 'vda_ant'],
     // comparados sem espaços, "_", "-", "." e acentos (ex.: "Venda Dia.xls" = "venda_dia" = "VendaDia")
+    // mês inteiro do ano anterior (ex.: VendaMesAnterior.xls) - alimenta os cards de meta da aba Análise de Vendas
+    vendaMesAnt: ['vendamesanterior', 'vendaanteriormes', 'vendamesanoanterior', 'vendamesinteiro'],
     vendaDia: ['vendadia', 'vendaontem', 'vendad1', 'diaanterior', 'vendadodia']
 };
 
@@ -1257,13 +1259,17 @@ async function handleFolderSelect(e) {
     const files = Array.from(e.target.files);
     if (!files.length) return;
 
-    let file12 = null, file13 = null, fileForn = null, fileVendaAtual = null, fileVendaAnterior = null, fileVendaDia = null;
+    let file12 = null, file13 = null, fileForn = null, fileVendaAtual = null, fileVendaAnterior = null, fileVendaDia = null, fileVendaMesAnt = null;
 
     files.forEach(file => {
         const nameLower = file.name.toLowerCase();
 
         // Venda do dia anterior (Aba Ofertas): testado antes dos demais, pois "dia_anterior" também contém "anterior"
         const nameNorm = nameLower.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_\-.()]+/g, '');
+        if (CONFIG_TARGET_FILES.vendaMesAnt.some(key => nameNorm.includes(key))) {
+            fileVendaMesAnt = file;
+            return;
+        }
         if (CONFIG_TARGET_FILES.vendaDia.some(key => nameNorm.includes(key))) {
             fileVendaDia = file;
             return;
@@ -1316,6 +1322,20 @@ async function handleFolderSelect(e) {
         let jsonVendaDia = [];
         if (fileVendaDia) jsonVendaDia = await parseFileToJSON(fileVendaDia);
         if (typeof computeVendaDiaAnterior === 'function') computeVendaDiaAnterior(jsonVendaDia, fileVendaDia ? fileVendaDia.name : '', 'pasta');
+
+        // Mês completo do ano anterior (valor por produto) para as metas diárias
+        state.vendaMesAnt = { map: new Map(), fileName: '', ok: false };
+        if (fileVendaMesAnt) {
+            const jsonMesAnt = await parseFileToJSON(fileVendaMesAnt);
+            jsonMesAnt.forEach(row => {
+                const rawCode = row['MERCADC'] || row['MERCADORIA'] || row['MERC'] || row['Código'] || row['CODIGO'] || row['PRODUTO'] || '';
+                if (!rawCode) return;
+                const k = sanitizeProductCode(rawCode);
+                state.vendaMesAnt.map.set(k, (state.vendaMesAnt.map.get(k) || 0) + getRowSalesValue(row));
+            });
+            state.vendaMesAnt.fileName = fileVendaMesAnt.name;
+            state.vendaMesAnt.ok = state.vendaMesAnt.map.size > 0;
+        }
 
         state.rawProcessedData = processData(json12, json13, jsonVendaAtual, jsonVendaAnterior);
         state.filteredData = [...state.rawProcessedData];
@@ -1767,6 +1787,50 @@ function applyFilters() {
     renderUI();
 }
 
+// Cards de meta da aba Análise de Vendas: mês completo do ano anterior x o que falta vender neste mês
+function renderMetaMesAnterior(totalVendaAtual, evolucaoPct) {
+    const el = (id) => document.getElementById(id);
+    const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const mes = state.vendaMesAnt;
+    if (!mes || !mes.ok) {
+        el('kpiMesAnteriorTotal').textContent = '—';
+        el('kpiMesAnteriorSub').textContent = 'Baixe VendaMesAnterior.xls (Baixar_051.bat atualizado)';
+        el('kpiMetaIgualar').textContent = '—';
+        el('kpiMetaIgualarSub').textContent = '-';
+        el('kpiMetaEvolucao').textContent = '—';
+        el('kpiMetaEvolucaoSub').textContent = '-';
+        return;
+    }
+
+    const totalMesAnt = state.filteredData.reduce((s, i) => s + (mes.map.get(i.id) || 0), 0);
+
+    // Os relatórios vão até ontem: dias já vendidos = hoje - 1; restam os demais (hoje incluído)
+    const hoje = new Date();
+    const diaHoje = hoje.getDate();
+    const diasNoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+    const diasDecorridos = diaHoje - 1;
+    const diasRestantes = diasNoMes - diasDecorridos;
+
+    const pctDoMes = totalMesAnt > 0 ? (totalVendaAtual / totalMesAnt) * 100 : 0;
+    el('kpiMesAnteriorTotal').textContent = brl(totalMesAnt);
+    el('kpiMesAnteriorSub').textContent = `Atual: ${pctDoMes.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do mês · ${diasRestantes} dia(s) restante(s)`;
+
+    const mediaAtual = diasDecorridos > 0 ? totalVendaAtual / diasDecorridos : 0;
+    const faltaIgualar = totalMesAnt - totalVendaAtual;
+    const metaIgualar = faltaIgualar > 0 ? faltaIgualar / diasRestantes : 0;
+    el('kpiMetaIgualar').textContent = faltaIgualar > 0 ? brl(metaIgualar) + '/dia' : 'Meta batida ✔';
+    el('kpiMetaIgualar').style.color = faltaIgualar > 0 ? '' : 'var(--status-success)';
+    el('kpiMetaIgualarSub').textContent = `Faltam ${brl(Math.max(faltaIgualar, 0))} · média atual ${brl(mediaAtual)}/dia`;
+
+    // Meta mantendo a evolução (%) que a loja está tendo no período comparável
+    const metaMes = totalMesAnt * (1 + evolucaoPct / 100);
+    const faltaEvol = metaMes - totalVendaAtual;
+    const metaEvol = faltaEvol > 0 ? faltaEvol / diasRestantes : 0;
+    el('kpiMetaEvolucao').textContent = faltaEvol > 0 ? brl(metaEvol) + '/dia' : 'Meta batida ✔';
+    el('kpiMetaEvolucao').style.color = faltaEvol > 0 ? '' : 'var(--status-success)';
+    el('kpiMetaEvolucaoSub').textContent = `Meta do mês ${brl(metaMes)} (${evolucaoPct >= 0 ? '+' : ''}${evolucaoPct.toFixed(2).replace('.', ',')}% s/ ano anterior)`;
+}
+
 function renderUI() {
     elements.kpiTotalSkus.textContent = state.filteredData.length.toLocaleString('pt-BR');
     
@@ -1806,6 +1870,8 @@ function renderUI() {
     const pctFormatted = `${totalPctEvolucao >= 0 ? '+' : ''}${totalPctEvolucao.toFixed(2)}%`;
     elements.kpiPctEvolucaoTotal.textContent = pctFormatted;
     elements.kpiPctEvolucaoTotal.style.color = totalPctEvolucao < 0 ? 'var(--status-critical)' : 'var(--status-success)';
+
+    renderMetaMesAnterior(totalVendaAtual, totalPctEvolucao);
 
     const total = state.filteredData.length;
     const maxPages = Math.ceil(total / state.pageSize) || 1;
